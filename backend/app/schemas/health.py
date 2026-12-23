@@ -1,0 +1,11 @@
+from datetime import datetime
+from pydantic import BaseModel
+
+
+class HealthResponse(BaseModel):
+    """Response schema for the health-check endpoint."""
+
+    status: str
+    service: str
+    environment: str
+    timestamp: datetime
