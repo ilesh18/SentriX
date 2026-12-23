@@ -109,7 +109,11 @@ The dashboard will be available at `http://localhost:5173`.
 
 ## Current Implementation Status
 
-**Milestone 02 (Project Ingestion & Repository Intelligence Engine)** is implemented:
+**Milestone 03 (Security Intelligence & Vulnerability Scanning Engine)** is implemented:
+- Multi-engine scanner adapters: **Semgrep** (SAST), **Gitleaks** (secret detection with redaction), **Trivy** (dependency & misconfiguration), and opt-in **OWASP ZAP** (DAST with explicit authorization).
+- Asynchronous scan orchestrator supporting `queued`, `running`, `partially_completed`, `completed`, `failed`, and `cancelled` states.
+- Unified Finding Schema, deterministic deduplication, deterministic Risk Summary Engine, and downloadable JSON security reports.
+- Findings Explorer UI (`/scans/:scanId`) with severity/scanner/search filters.
 - Secure ZIP archive upload (`POST /api/v1/projects/upload`) with SHA-256 hashing, ZIP Slip / path traversal prevention, symlink rejection, and ZIP bomb / file count / depth limits.
 - Deterministic Repository Intelligence Engine detecting languages, frameworks, dependency manifests, application components, API routes, configuration files, and directory trees.
 - SQLite-backed SQLAlchemy persistence (`sentrix.db`, PostgreSQL-compatible).

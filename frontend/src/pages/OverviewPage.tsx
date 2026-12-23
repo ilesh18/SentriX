@@ -14,11 +14,11 @@ import { SAMPLE_ACTIVITY, SAMPLE_PROJECTS, SAMPLE_SCANS } from '../lib/sampleDat
 
 export function OverviewPage() {
   const totalCritical = SAMPLE_SCANS.reduce(
-    (sum, scan) => sum + scan.summary.critical,
+    (sum, scan) => sum + (scan.summary?.critical ?? 0),
     0
   );
   const totalHigh = SAMPLE_SCANS.reduce(
-    (sum, scan) => sum + scan.summary.high,
+    (sum, scan) => sum + (scan.summary?.high ?? 0),
     0
   );
 

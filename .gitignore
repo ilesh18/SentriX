@@ -32,6 +32,7 @@ pnpm-debug.log*
 
 # Untrusted / Uploaded Workspace Data
 backend/uploads/
+*.db
 tmp/
 *.zip
 

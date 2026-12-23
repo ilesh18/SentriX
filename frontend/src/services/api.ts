@@ -1,9 +1,12 @@
 import {
   HealthStatus,
+  PaginatedFindings,
   Project,
   ProjectDetail,
   ProjectStructure,
+  ScannerInfo,
   SecurityScan,
+  SecurityScanDetail,
 } from '../types';
 
 const API_BASE_URL =
@@ -83,4 +86,27 @@ export const apiService = {
       xhr.send(formData);
     }),
   getScans: (): Promise<SecurityScan[]> => request<SecurityScan[]>('/scans'),
+  getScanners: (): Promise<ScannerInfo[]> => request<ScannerInfo[]>('/scanners'),
+  startScan: (projectId: string, scanners: string[]): Promise<SecurityScan> =>
+    request<SecurityScan>('/scans', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, scanners }),
+    }),
+  getScanDetail: (scanId: string): Promise<SecurityScanDetail> =>
+    request<SecurityScanDetail>(`/scans/${scanId}`),
+  getScanFindings: (
+    scanId: string,
+    params?: { severity?: string; scanner?: string; search?: string }
+  ): Promise<PaginatedFindings> => {
+    const qs = new URLSearchParams();
+    if (params?.severity) qs.set('severity', params.severity);
+    if (params?.scanner) qs.set('scanner', params.scanner);
+    if (params?.search) qs.set('search', params.search);
+    const query = qs.toString();
+    return request<PaginatedFindings>(
+      `/scans/${scanId}/findings${query ? `?${query}` : ''}`
+    );
+  },
+  getScanReportUrl: (scanId: string): string =>
+    `${API_BASE_URL}/scans/${scanId}/report`,
 };

@@ -1,6 +1,76 @@
 export type ProjectSourceType = 'github' | 'zip_upload' | 'local';
 export type ProjectStatus = 'active' | 'pending_scan' | 'archived';
-export type ScanStatus = 'queued' | 'running' | 'completed' | 'failed';
+export type ScanStatus =
+  | 'queued'
+  | 'running'
+  | 'partially_completed'
+  | 'completed'
+  | 'failed'
+  | 'cancelled';
+
+export type SeverityLevel =
+  | 'Critical'
+  | 'High'
+  | 'Medium'
+  | 'Low'
+  | 'Informational';
+
+export interface ScannerInfo {
+  name: string;
+  category: string;
+  available: boolean;
+  version?: string | null;
+  execution_mode: string;
+}
+
+export interface RiskSummary {
+  total_findings: number;
+  critical: number;
+  high: number;
+  medium: number;
+  low: number;
+  informational: number;
+  by_scanner: Record<string, number>;
+  by_category: Record<string, number>;
+  dependency_vulnerabilities: number;
+  secret_exposures: number;
+  configuration_weaknesses: number;
+  methodology_note: string;
+}
+
+export interface Finding {
+  finding_id: string;
+  scan_id: string;
+  project_id: string;
+  title: string;
+  description: string;
+  severity: SeverityLevel;
+  scanner: string;
+  category: string;
+  rule_id?: string | null;
+  cwe_ids: string[];
+  cve_ids: string[];
+  file_path?: string | null;
+  start_line?: number | null;
+  end_line?: number | null;
+  dependency_name?: string | null;
+  installed_version?: string | null;
+  fixed_version?: string | null;
+  evidence?: string | null;
+  remediation?: string | null;
+  references: string[];
+  confidence?: string | null;
+  validation_status: string;
+  first_detected_at: string;
+}
+
+export interface PaginatedFindings {
+  scan_id: string;
+  total: number;
+  limit: number;
+  offset: number;
+  items: Finding[];
+}
 
 export interface HealthStatus {
   status: string;
@@ -80,10 +150,18 @@ export interface SecurityScan {
   project_id: string;
   project_name: string;
   status: ScanStatus;
-  summary: VulnerabilitySummary;
+  scanners_requested?: string[];
+  scanner_statuses?: Record<string, string>;
+  risk_summary?: RiskSummary;
+  summary?: VulnerabilitySummary;
   started_at: string;
   completed_at?: string | null;
-  is_sample_data: boolean;
+  is_sample_data?: boolean;
+}
+
+export interface SecurityScanDetail extends SecurityScan {
+  scanner_versions: Record<string, string | null>;
+  execution_errors: Record<string, string>;
 }
 
 export interface ActivityItem {
