@@ -1,4 +1,6 @@
 import {
+  EnrichScanResult,
+  ExternalIntelligence,
   HealthStatus,
   PaginatedFindings,
   Project,
@@ -109,4 +111,12 @@ export const apiService = {
   },
   getScanReportUrl: (scanId: string): string =>
     `${API_BASE_URL}/scans/${scanId}/report`,
+  enrichScan: (scanId: string): Promise<EnrichScanResult> =>
+    request<EnrichScanResult>(`/intelligence/enrich/${scanId}`, {
+      method: 'POST',
+    }),
+  getFindingIntelligence: (
+    findingId: string
+  ): Promise<ExternalIntelligence[]> =>
+    request<ExternalIntelligence[]>(`/intelligence/findings/${findingId}`),
 };

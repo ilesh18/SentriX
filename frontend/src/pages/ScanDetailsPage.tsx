@@ -1,17 +1,25 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Search } from 'lucide-react';
+import { ArrowLeft, Database, Download, Loader2, Search } from 'lucide-react';
 import { Header } from '../components/layout/Header';
 import { Card } from '../components/common/Card';
 import { Badge } from '../components/common/Badge';
 import { apiService } from '../services/api';
-import { Finding, SecurityScanDetail } from '../types';
+import {
+  EnrichScanResult,
+  ExternalIntelligence,
+  Finding,
+  SecurityScanDetail,
+} from '../types';
 
 export function ScanDetailsPage() {
   const { scanId } = useParams<{ scanId: string }>();
   const [scan, setScan] = useState<SecurityScanDetail | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [selectedFinding, setSelectedFinding] = useState<Finding | null>(null);
+  const [intel, setIntel] = useState<ExternalIntelligence[]>([]);
+  const [isEnriching, setIsEnriching] = useState(false);
+  const [enrichResult, setEnrichResult] = useState<EnrichScanResult | null>(null);
   const [severityFilter, setSeverityFilter] = useState('');
   const [scannerFilter, setScannerFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -41,6 +49,38 @@ export function ScanDetailsPage() {
   useEffect(() => {
     void loadScan();
   }, [loadScan]);
+
+  useEffect(() => {
+    if (!selectedFinding) {
+      setIntel([]);
+      return;
+    }
+    apiService
+      .getFindingIntelligence(selectedFinding.finding_id)
+      .then(setIntel)
+      .catch(() => setIntel([]));
+  }, [selectedFinding]);
+
+  async function handleEnrich() {
+    if (!scanId) return;
+    setIsEnriching(true);
+    try {
+      const res = await apiService.enrichScan(scanId);
+      setEnrichResult(res);
+      if (selectedFinding) {
+        const updated = await apiService.getFindingIntelligence(
+          selectedFinding.finding_id
+        );
+        setIntel(updated);
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to enrich findings.'
+      );
+    } finally {
+      setIsEnriching(false);
+    }
+  }
 
   if (error || !scan) {
     return (
@@ -77,16 +117,47 @@ export function ScanDetailsPage() {
           >
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Scans
           </Link>
-          <a
-            href={apiService.getScanReportUrl(scan.id)}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-600"
-          >
-            <Download className="h-3.5 w-3.5" />
-            Download JSON Report
-          </a>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void handleEnrich()}
+              disabled={isEnriching}
+              className="inline-flex items-center gap-2 rounded-md border border-accent-muted bg-accent-subtle px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-accent-muted/60 disabled:opacity-50"
+            >
+              {isEnriching ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Database className="h-3.5 w-3.5" />
+              )}
+              {isEnriching ? 'Enriching...' : 'Enrich Findings'}
+            </button>
+            <a
+              href={apiService.getScanReportUrl(scan.id)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-xs font-medium text-zinc-200 hover:border-zinc-600"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Download JSON Report
+            </a>
+          </div>
         </div>
+
+        {enrichResult && (
+          <div className="rounded-md border border-border bg-surface px-4 py-2.5 text-xs text-zinc-300">
+            Enrichment {enrichResult.status}: {enrichResult.records_created}{' '}
+            new intelligence record(s) across {enrichResult.enriched_findings}{' '}
+            finding(s).
+            {Object.keys(enrichResult.provider_errors).length > 0 && (
+              <span className="ml-2 text-amber-300">
+                Provider notices:{' '}
+                {Object.entries(enrichResult.provider_errors)
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join('; ')}
+              </span>
+            )}
+          </div>
+        )}
 
         {Object.keys(scan.execution_errors).length > 0 && (
           <Card>
@@ -228,6 +299,59 @@ export function ScanDetailsPage() {
                       </p>
                     </div>
                   )}
+                  <div className="border-t border-border pt-3">
+                    <p className="font-medium text-zinc-300">
+                      External Vulnerability Intelligence ({intel.length})
+                    </p>
+                    {intel.length === 0 ? (
+                      <p className="mt-1 text-zinc-500">
+                        No external intelligence attached yet. Click "Enrich
+                        Findings" above to query OSV.dev and NVD.
+                      </p>
+                    ) : (
+                      <div className="mt-2 space-y-2.5">
+                        {intel.map((item) => (
+                          <div
+                            key={item.intelligence_id}
+                            className="rounded border border-border bg-charcoal p-2.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-mono font-medium text-emerald-400">
+                                {item.vulnerability_id} ({item.source.toUpperCase()})
+                              </span>
+                              {item.cvss_score !== null &&
+                                item.cvss_score !== undefined && (
+                                  <Badge variant="warning">
+                                    CVSS {item.cvss_version ?? '3.1'}:{' '}
+                                    {item.cvss_score}
+                                  </Badge>
+                                )}
+                            </div>
+                            {item.description && (
+                              <p className="mt-1 text-zinc-300">
+                                {item.description}
+                              </p>
+                            )}
+                            {item.fixed_versions.length > 0 && (
+                              <p className="mt-1 font-mono text-[11px] text-zinc-400">
+                                Fixed in: {item.fixed_versions.join(', ')}
+                              </p>
+                            )}
+                            {item.source_url && (
+                              <a
+                                href={item.source_url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-1 inline-block text-[11px] text-accent hover:underline"
+                              >
+                                View {item.source.toUpperCase()} Advisory
+                              </a>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                 </div>
               ) : (
                 <p className="text-zinc-500">

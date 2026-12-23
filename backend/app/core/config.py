@@ -42,6 +42,21 @@ class Settings(BaseSettings):
         default="./uploads", description="Isolated staging directory for untrusted uploads"
     )
 
+    # External Vulnerability Intelligence
+    osv_api_base_url: str = Field(
+        default="https://api.osv.dev/v1", description="OSV.dev API base URL"
+    )
+    nvd_api_base_url: str = Field(
+        default="https://services.nvd.nist.gov/rest/json/cves/2.0",
+        description="NIST NVD CVE API v2.0 base URL",
+    )
+    nvd_api_key: str = Field(
+        default="", description="Optional NIST NVD API key for higher rate limits"
+    )
+    intelligence_cache_ttl_hours: int = Field(
+        default=24, ge=1, le=720, description="Cache TTL in hours for external intelligence"
+    )
+
     model_config = SettingsConfigDict(
         env_file="../.env",
         env_file_encoding="utf-8",

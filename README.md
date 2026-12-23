@@ -109,6 +109,11 @@ The dashboard will be available at `http://localhost:5173`.
 
 ## Current Implementation Status
 
+**Milestone 03.1 (External Vulnerability Intelligence Integration)** is implemented:
+- **OSV.dev** and **NIST NVD CVE v2.0** clients with bounded retries, rate-limit handling, and DB-backed TTL caching.
+- Intelligence enrichment endpoints (`/api/v1/intelligence/enrich/{scan_id}`, `/findings/{finding_id}`, `/providers`, `/summary/{scan_id}`).
+- Scan Details UI with **Enrich Findings** action and External Intelligence panel (CVSS, CWE, fixed versions, advisory links).
+
 **Milestone 03 (Security Intelligence & Vulnerability Scanning Engine)** is implemented:
 - Multi-engine scanner adapters: **Semgrep** (SAST), **Gitleaks** (secret detection with redaction), **Trivy** (dependency & misconfiguration), and opt-in **OWASP ZAP** (DAST with explicit authorization).
 - Asynchronous scan orchestrator supporting `queued`, `running`, `partially_completed`, `completed`, `failed`, and `cancelled` states.

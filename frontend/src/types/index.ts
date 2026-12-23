@@ -64,6 +64,35 @@ export interface Finding {
   first_detected_at: string;
 }
 
+export interface ExternalIntelligence {
+  intelligence_id: string;
+  finding_id: string;
+  source: string;
+  vulnerability_id: string;
+  aliases: string[];
+  description: string;
+  severity?: string | null;
+  cvss_score?: number | null;
+  cvss_version?: string | null;
+  cwe_ids: string[];
+  affected_versions: string[];
+  fixed_versions: string[];
+  published_at?: string | null;
+  modified_at?: string | null;
+  references: string[];
+  confidence: string;
+  source_url?: string | null;
+  enriched_at: string;
+}
+
+export interface EnrichScanResult {
+  scan_id: string;
+  enriched_findings: number;
+  records_created: number;
+  provider_errors: Record<string, string>;
+  status: string;
+}
+
 export interface PaginatedFindings {
   scan_id: string;
   total: number;
