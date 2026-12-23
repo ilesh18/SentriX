@@ -32,6 +32,7 @@ Because SENTRIX analyses untrusted, AI-generated codebases, **strict isolation**
 
 ## 4. Security Boundaries
 
-1. **Untrusted Data:** Uploaded ZIP archives and cloned repositories are treated as untrusted data. No uploaded code is ever executed on the host.
-2. **Path Traversal Prevention:** All file paths derived from user input or archive entries are resolved and validated against a designated staging root.
-3. **No Frontend Secrets:** API keys, database credentials, and LLM tokens are strictly confined to backend environment variables.
+1. **Untrusted Data:** Uploaded ZIP archives and cloned repositories are treated as untrusted data. No uploaded code is ever executed on the host, and no dependencies are installed.
+2. **ZIP Extraction Guards:** `zip_extractor.py` enforces path traversal / ZIP Slip prevention, symlink rejection, maximum extracted size (`MAX_EXTRACTED_SIZE_MB`), maximum file count (`MAX_FILE_COUNT`), and maximum directory depth (`MAX_DIRECTORY_DEPTH`).
+3. **Sensitive File Redaction:** `.env`, `.pem`, `.key`, and credential files are inventoried by path only; their contents are never read or exposed.
+4. **No Frontend Secrets:** API keys, database credentials, and LLM tokens are strictly confined to backend environment variables.

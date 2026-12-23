@@ -109,12 +109,19 @@ The dashboard will be available at `http://localhost:5173`.
 
 ## Current Implementation Status
 
-This is the **initial foundation** commit:
-- Clean monorepo architecture separating frontend and backend.
-- Dark, minimalist cybersecurity SaaS dashboard with Overview, Projects, Security Scans, and Settings pages.
-- Clearly labelled sample data for visual development (no fabricated scan results).
-- FastAPI backend with `/api/v1/health`, `/api/v1/projects`, and `/api/v1/scans` routes, centralized config, structured error handling, and security utilities (path traversal prevention, safe upload validation).
-- Placeholder service interfaces for Repository Analysis, Vulnerability Scanning, Agent Orchestration, and Report Generation.
+**Milestone 02 (Project Ingestion & Repository Intelligence Engine)** is implemented:
+- Secure ZIP archive upload (`POST /api/v1/projects/upload`) with SHA-256 hashing, ZIP Slip / path traversal prevention, symlink rejection, and ZIP bomb / file count / depth limits.
+- Deterministic Repository Intelligence Engine detecting languages, frameworks, dependency manifests, application components, API routes, configuration files, and directory trees.
+- SQLite-backed SQLAlchemy persistence (`sentrix.db`, PostgreSQL-compatible).
+- Interactive drag-and-drop upload UI and Project Details Intelligence Dashboard (`/projects/:projectId`).
+
+### API Endpoints
+- `GET /api/v1/health` — Service health check
+- `POST /api/v1/projects/upload` — Upload ZIP archive for safe ingestion & analysis
+- `GET /api/v1/projects` — List imported projects
+- `GET /api/v1/projects/{project_id}` — Get project details & intelligence profile
+- `GET /api/v1/projects/{project_id}/structure` — Get structured repository file tree
+- `DELETE /api/v1/projects/{project_id}` — Delete project metadata
 
 ## Future Development Roadmap
 

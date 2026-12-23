@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.routes import health, projects, scans
 from app.core.config import get_settings
+from app.core.database import init_db
 from app.core.exceptions import register_exception_handlers
 from app.core.logging import configure_logging, get_logger
 
@@ -30,6 +31,7 @@ def create_application() -> FastAPI:
     )
 
     register_exception_handlers(app)
+    init_db()
 
     app.include_router(health.router, prefix=settings.api_v1_prefix)
     app.include_router(projects.router, prefix=settings.api_v1_prefix)

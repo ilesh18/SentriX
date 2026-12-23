@@ -9,14 +9,63 @@ export interface HealthStatus {
   timestamp: string;
 }
 
+export interface ApiRouteInfo {
+  method: string;
+  path: string;
+  file: string;
+}
+
+export interface ProjectComponents {
+  frontend_dirs: string[];
+  backend_dirs: string[];
+  api_route_files: string[];
+  database_files: string[];
+  auth_files: string[];
+  env_files: string[];
+  deployment_files: string[];
+}
+
+export interface IntelligenceProfile {
+  languages: Record<string, number>;
+  frameworks: string[];
+  manifests: string[];
+  components: ProjectComponents;
+  api_routes: ApiRouteInfo[];
+  config_files: string[];
+}
+
+export interface TreeNode {
+  name: string;
+  path: string;
+  type: 'directory' | 'file';
+  size_bytes?: number;
+  redacted?: boolean;
+  children?: TreeNode[];
+}
+
 export interface Project {
   id: string;
   name: string;
-  source_type: ProjectSourceType;
+  source_type: ProjectSourceType | string;
   repository_url?: string | null;
-  status: ProjectStatus;
+  archive_hash?: string | null;
+  analysis_status?: string;
+  status?: ProjectStatus;
+  file_count?: number;
+  directory_count?: number;
+  languages?: Record<string, number>;
+  frameworks?: string[];
   last_scan_at?: string | null;
   created_at: string;
+}
+
+export interface ProjectDetail extends Project {
+  intelligence_profile: IntelligenceProfile;
+}
+
+export interface ProjectStructure {
+  project_id: string;
+  structure_tree: TreeNode;
 }
 
 export interface VulnerabilitySummary {
