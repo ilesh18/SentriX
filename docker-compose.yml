@@ -1,0 +1,63 @@
+services:
+  target:
+    build:
+      context: ./lab/target_app
+    container_name: sentrix-target
+    networks:
+      - sentrix-lab-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  reverse-proxy:
+    build:
+      context: ./lab/reverse_proxy
+    container_name: sentrix-proxy
+    environment:
+      - TARGET_URL=http://target:3000
+      - SENTRIX_TELEMETRY_URL=http://backend:8000/api/v1/command-centre/telemetry/ingest
+    ports:
+      - "127.0.0.1:8081:8081"
+    depends_on:
+      target:
+        condition: service_healthy
+    networks:
+      - sentrix-lab-net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: sentrix-backend
+    env_file:
+      - .env
+    environment:
+      - PROXY_ADMIN_URL=http://reverse-proxy:8081
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      - reverse-proxy
+    networks:
+      - sentrix-lab-net
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: sentrix-frontend
+    ports:
+      - "127.0.0.1:5174:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - sentrix-lab-net
+
+networks:
+  sentrix-lab-net:
+    driver: bridge

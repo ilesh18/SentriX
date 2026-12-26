@@ -57,6 +57,33 @@ class Settings(BaseSettings):
         default=24, ge=1, le=720, description="Cache TTL in hours for external intelligence"
     )
 
+    # Groq LLM Configuration (Exclusive LLM Provider)
+    llm_provider: str = Field(default="groq", description="Exclusive LLM provider")
+    groq_model: str = Field(
+        default="llama-3.3-70b-versatile", description="Groq model identifier"
+    )
+    groq_api_key_red_1: str = Field(default="", description="Groq key for Recon Agent")
+    groq_api_key_red_2: str = Field(default="", description="Groq key for Attack Agent")
+    groq_api_key_blue_1: str = Field(default="", description="Groq key for Sentinel Agent")
+    groq_api_key_blue_2: str = Field(default="", description="Groq key for Investigator Agent")
+    groq_api_key_blue_3: str = Field(default="", description="Groq key for Defender Agent")
+    groq_api_key_blue_4: str = Field(default="", description="Groq key for Forensics Agent")
+
+    # OWASP ZAP DAST Configuration
+    zap_api_url: str = Field(default="http://127.0.0.1:8080", description="Local ZAP API URL")
+    zap_api_key: str = Field(default="", description="Local ZAP API key")
+
+    # VirusTotal Threat Intelligence
+    virustotal_api_base_url: str = Field(
+        default="https://www.virustotal.com/api/v3", description="VirusTotal API v3 base URL"
+    )
+    virustotal_api_key: str = Field(default="", description="VirusTotal API key")
+
+    # Local Reverse Proxy Enforcement
+    proxy_admin_url: str = Field(
+        default="", description="Authorized local reverse proxy admin URL (e.g. http://127.0.0.1:8081)"
+    )
+
     model_config = SettingsConfigDict(
         env_file="../.env",
         env_file_encoding="utf-8",

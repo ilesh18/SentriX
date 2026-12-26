@@ -1,7 +1,14 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.api.routes import health, intelligence, projects, scans
+from app.api.routes import (
+    command_centre,
+    health,
+    integrations,
+    intelligence,
+    projects,
+    scans,
+)
 from app.core.config import get_settings
 from app.core.database import init_db
 from app.core.exceptions import register_exception_handlers
@@ -37,6 +44,8 @@ def create_application() -> FastAPI:
     app.include_router(projects.router, prefix=settings.api_v1_prefix)
     app.include_router(scans.router, prefix=settings.api_v1_prefix)
     app.include_router(intelligence.router, prefix=settings.api_v1_prefix)
+    app.include_router(integrations.router, prefix=settings.api_v1_prefix)
+    app.include_router(command_centre.router, prefix=settings.api_v1_prefix)
 
     logger.info("SENTRIX backend initialized in '%s' environment.", settings.app_env)
     return app

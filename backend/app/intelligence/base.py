@@ -58,7 +58,7 @@ async def request_json_with_retry(
                         resp.status_code,
                     )
                 return resp.json()  # type: ignore[no-any-return]
-            except (httpx.TimeoutException, httpx.NetworkError) as exc:
+            except (httpx.TimeoutException, httpx.NetworkError, httpx.HTTPError) as exc:
                 last_error = exc
                 if attempt < max_retries:
                     await asyncio.sleep(0.3 * (attempt + 1))

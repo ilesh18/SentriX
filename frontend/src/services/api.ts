@@ -12,7 +12,7 @@ import {
 } from '../types';
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1';
+  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8001/api/v1';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -119,4 +119,97 @@ export const apiService = {
     findingId: string
   ): Promise<ExternalIntelligence[]> =>
     request<ExternalIntelligence[]>(`/intelligence/findings/${findingId}`),
+  getIntegrationsHealth: (): Promise<Record<string, { connected: boolean; detail?: string }>> =>
+    request(`/integrations/health`),
+  getCommandCentreStatus: (): Promise<{
+    system_metrics: {
+      available: boolean;
+      cpu_percent?: number;
+      memory_percent?: number;
+      memory_used_mb?: number;
+      memory_total_mb?: number;
+    };
+    telemetry: Array<{
+      timestamp: string;
+      method: string;
+      path: string;
+      status_code: number;
+      suspicious: boolean;
+    }>;
+    latest_simulation: {
+      simulation_id: string;
+      agent_statuses: Record<string, string>;
+      timeline: Array<{ ts: string; agent: string; event: string }>;
+      defender_outcome?: {
+        status?: string;
+        actions?: Array<{
+          action_id: string;
+          target_endpoint: string;
+          action_type: string;
+          reason: string;
+          verification_status: string;
+          error?: string;
+        }>;
+      };
+      recon_report?: {
+        target_available?: boolean;
+        endpoints?: Array<{ path: string; method: string; status_code: number }>;
+        technologies?: Array<{ name: string; category: string; confidence: string }>;
+        errors?: string[];
+      };
+      attack_results?: Array<{
+        finding_id: string;
+        title: string;
+        severity: string;
+        endpoint: string;
+        validation_status: string;
+        evidence: string;
+      }>;
+      sentinel_alerts?: Array<{
+        alert_id: string;
+        title: string;
+        severity: string;
+        confidence: number;
+        detection_rule: string;
+        endpoint: string;
+        timestamp: string;
+      }>;
+      investigation_report?: {
+        total_incidents?: number;
+        highest_severity?: string;
+        incidents?: Array<{
+          incident_id: string;
+          title: string;
+          category: string;
+          severity: string;
+          confidence: number;
+          affected_endpoints: string[];
+          correlated_alert_count: number;
+          root_cause: string;
+          status: string;
+        }>;
+      };
+      forensics_report?: {
+        evidence_count?: number;
+        integrity_verified?: boolean;
+        missing_evidence?: string[];
+        report_status?: string;
+      };
+    } | null;
+  }> => request(`/command-centre/status`),
+  runSimulation: (payload: {
+    target_url: string;
+    authorized: boolean;
+    defender_approved: boolean;
+  }) =>
+    request(`/command-centre/simulate`, {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+  approveDefender: (simId: string, approve: boolean) =>
+    request(`/command-centre/simulations/${simId}/defender/approve?approve=${approve}`, {
+      method: 'POST',
+    }),
+  getForensicReportUrl: (simId: string, format: 'json' | 'markdown'): string =>
+    `${API_BASE_URL}/command-centre/simulations/${simId}/forensics/report?format=${format}`,
 };
