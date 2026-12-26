@@ -1,34 +1,53 @@
 import os
 from collections import defaultdict
+import hmac
 import time
 from typing import Any, Dict
 
 import httpx
-from fastapi import FastAPI, Request, Response
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 
 TARGET_URL = os.getenv("TARGET_URL", "http://target:3000").rstrip("/")
 SENTRIX_TELEMETRY_URL = os.getenv("SENTRIX_TELEMETRY_URL", "http://backend:8000/api/v1/command-centre/telemetry/ingest")
+PROXY_ADMIN_TOKEN = os.getenv("PROXY_ADMIN_TOKEN", "").strip()
 
 app = FastAPI(title="SENTRIX Authorized Reverse Proxy")
+
+
+def require_admin_token(authorization: str | None = Header(default=None)) -> None:
+    """Require Bearer token authentication for administrative policy endpoints."""
+    if not PROXY_ADMIN_TOKEN:
+        return
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Missing Bearer admin token.",
+        )
+    provided = authorization.removeprefix("Bearer ").strip()
+    if not hmac.compare_digest(provided, PROXY_ADMIN_TOKEN):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid proxy admin token.",
+        )
 
 # Active defensive policies keyed by action_id
 POLICIES: Dict[str, Dict[str, Any]] = {}
 REQUEST_COUNTS: Dict[str, list[float]] = defaultdict(list)
 
 
-@app.post("/policies", status_code=201)
+@app.post("/policies", status_code=201, dependencies=[Depends(require_admin_token)])
 async def add_policy(payload: Dict[str, Any]) -> Dict[str, Any]:
     POLICIES[payload["action_id"]] = payload
     return {"status": "applied", "policy": payload}
 
 
-@app.get("/policies")
+@app.get("/policies", dependencies=[Depends(require_admin_token)])
 async def list_policies() -> list[Dict[str, Any]]:
     return list(POLICIES.values())
 
 
-@app.delete("/policies/{action_id}")
+@app.delete("/policies/{action_id}", dependencies=[Depends(require_admin_token)])
 async def delete_policy(action_id: str) -> Dict[str, Any]:
     removed = POLICIES.pop(action_id, None)
     return {"deleted": removed is not None, "action_id": action_id}

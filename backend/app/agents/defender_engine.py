@@ -65,6 +65,7 @@ async def apply_and_verify_defence(
     action: Dict[str, Any],
     target_url: str,
     proxy_admin_url: Optional[str] = None,
+    proxy_admin_token: Optional[str] = None,
     transport: Optional[httpx.AsyncBaseTransport] = None,
 ) -> Dict[str, Any]:
     """
@@ -89,10 +90,15 @@ async def apply_and_verify_defence(
     if transport is not None:
         client_kwargs["transport"] = transport
 
+    headers: Dict[str, str] = {}
+    if proxy_admin_token:
+        headers["Authorization"] = f"Bearer {proxy_admin_token}"
+
     async with httpx.AsyncClient(**client_kwargs) as client:
         try:
             apply_resp = await client.post(
                 f"{proxy_admin_url.rstrip('/')}/policies",
+                headers=headers,
                 json={
                     "action_id": action["action_id"],
                     "endpoint": action["target_endpoint"],
@@ -162,6 +168,7 @@ async def apply_and_verify_defence(
 async def rollback_defence(
     action: Dict[str, Any],
     proxy_admin_url: Optional[str] = None,
+    proxy_admin_token: Optional[str] = None,
     transport: Optional[httpx.AsyncBaseTransport] = None,
 ) -> Dict[str, Any]:
     """Roll back a previously applied defensive policy."""
@@ -170,10 +177,14 @@ async def rollback_defence(
         client_kwargs: Dict[str, Any] = {"timeout": 5.0}
         if transport is not None:
             client_kwargs["transport"] = transport
+        headers: Dict[str, str] = {}
+        if proxy_admin_token:
+            headers["Authorization"] = f"Bearer {proxy_admin_token}"
         async with httpx.AsyncClient(**client_kwargs) as client:
             try:
                 await client.delete(
-                    f"{proxy_admin_url.rstrip('/')}/policies/{action['action_id']}"
+                    f"{proxy_admin_url.rstrip('/')}/policies/{action['action_id']}",
+                    headers=headers,
                 )
             except httpx.HTTPError:
                 pass

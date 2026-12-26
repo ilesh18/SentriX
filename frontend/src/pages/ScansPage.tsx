@@ -18,6 +18,22 @@ export function ScansPage() {
     'trivy',
   ]);
   const [isStarting, setIsStarting] = useState(false);
+  const [sastResult, setSastResult] = useState<Awaited<
+    ReturnType<typeof apiService.runSastScan>
+  > | null>(null);
+  const [isRunningSast, setIsRunningSast] = useState(false);
+  const [scaResult, setScaResult] = useState<Awaited<
+    ReturnType<typeof apiService.runScaScan>
+  > | null>(null);
+  const [isRunningSca, setIsRunningSca] = useState(false);
+  const [apiSecResult, setApiSecResult] = useState<Awaited<
+    ReturnType<typeof apiService.runApiSecurityScan>
+  > | null>(null);
+  const [isRunningApiSec, setIsRunningApiSec] = useState(false);
+  const [aiSecResult, setAiSecResult] = useState<Awaited<
+    ReturnType<typeof apiService.runAiSecurityScan>
+  > | null>(null);
+  const [isRunningAiSec, setIsRunningAiSec] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
@@ -65,6 +81,58 @@ export function ScansPage() {
       setError(err instanceof Error ? err.message : 'Failed to start scan.');
     } finally {
       setIsStarting(false);
+    }
+  }
+
+  async function handleRunSast() {
+    setIsRunningSast(true);
+    setError(null);
+    try {
+      const res = await apiService.runSastScan('lab_target');
+      setSastResult(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'SAST scan failed.');
+    } finally {
+      setIsRunningSast(false);
+    }
+  }
+
+  async function handleRunSca() {
+    setIsRunningSca(true);
+    setError(null);
+    try {
+      const res = await apiService.runScaScan('lab_target');
+      setScaResult(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'SCA scan failed.');
+    } finally {
+      setIsRunningSca(false);
+    }
+  }
+
+  async function handleRunApiSec() {
+    setIsRunningApiSec(true);
+    setError(null);
+    try {
+      const res = await apiService.runApiSecurityScan('http://127.0.0.1:8081', true);
+      setApiSecResult(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'API Security scan failed.');
+    } finally {
+      setIsRunningApiSec(false);
+    }
+  }
+
+  async function handleRunAiSec() {
+    setIsRunningAiSec(true);
+    setError(null);
+    try {
+      const res = await apiService.runAiSecurityScan('backend');
+      setAiSecResult(res);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI Security scan failed.');
+    } finally {
+      setIsRunningAiSec(false);
     }
   }
 
@@ -169,6 +237,305 @@ export function ScansPage() {
             </div>
           </Card>
         </div>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Static Application Security Testing (SAST)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                AST & taint analysis for Python, JavaScript, and TypeScript
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRunSast()}
+              disabled={isRunningSast}
+              className="inline-flex items-center gap-2 rounded-md border border-accent-muted bg-accent-subtle px-3.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-accent-muted/60 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {isRunningSast ? 'Analyzing...' : 'Run SAST on Lab Target'}
+            </button>
+          </div>
+          {sastResult && (
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex flex-wrap gap-4 text-zinc-300">
+                <span>
+                  Files Analyzed:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {sastResult.files_analyzed}
+                  </strong>
+                </span>
+                <span>
+                  Languages:{' '}
+                  <strong className="text-zinc-100">
+                    {sastResult.languages_detected.join(', ') || 'None'}
+                  </strong>
+                </span>
+                <span>
+                  Findings:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {sastResult.total_findings}
+                  </strong>
+                </span>
+              </div>
+              {sastResult.findings.length > 0 ? (
+                <div className="space-y-2">
+                  {sastResult.findings.map((f) => (
+                    <div
+                      key={f.finding_id}
+                      className="rounded border border-border bg-obsidian p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-100">
+                          {f.title} ({f.cwe_id ?? f.rule_id})
+                        </span>
+                        <Badge variant="neutral">{f.validation_status}</Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                        {f.file_path}:{f.start_line} — {f.redacted_snippet}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-zinc-500">No SAST findings detected.</p>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Software Composition Analysis (SCA) & Secrets
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Dependency inventory, CVE matching, license checks, and secret redaction
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRunSca()}
+              disabled={isRunningSca}
+              className="inline-flex items-center gap-2 rounded-md border border-accent-muted bg-accent-subtle px-3.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-accent-muted/60 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {isRunningSca ? 'Scanning...' : 'Run SCA on Lab Target'}
+            </button>
+          </div>
+          {scaResult && (
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex flex-wrap gap-4 text-zinc-300">
+                <span>
+                  Ecosystems:{' '}
+                  <strong className="text-zinc-100">
+                    {scaResult.ecosystems_detected.join(', ') || 'None'}
+                  </strong>
+                </span>
+                <span>
+                  Dependencies:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {scaResult.total_dependencies}
+                  </strong>
+                </span>
+                <span>
+                  Findings:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {scaResult.total_findings}
+                  </strong>
+                </span>
+              </div>
+              {scaResult.findings.length > 0 ? (
+                <div className="space-y-2">
+                  {scaResult.findings.map((f) => (
+                    <div
+                      key={f.finding_id}
+                      className="rounded border border-border bg-obsidian p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-100">
+                          {f.package_or_secret_type}{' '}
+                          {f.cve_id ? `(${f.cve_id})` : ''}
+                        </span>
+                        <Badge variant="neutral">{f.validation_status}</Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                        {f.evidence}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-zinc-500">No SCA findings detected.</p>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                API Security Analysis (OWASP API Top 10)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                OpenAPI/Swagger discovery, authentication coverage, and CORS/header checks
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRunApiSec()}
+              disabled={isRunningApiSec}
+              className="inline-flex items-center gap-2 rounded-md border border-accent-muted bg-accent-subtle px-3.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-accent-muted/60 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {isRunningApiSec ? 'Analyzing...' : 'Run API Scan on Lab Proxy'}
+            </button>
+          </div>
+          {apiSecResult && (
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex flex-wrap gap-4 text-zinc-300">
+                <span>
+                  Endpoints:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {apiSecResult.total_endpoints}
+                  </strong>
+                </span>
+                <span>
+                  Unauthenticated:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {apiSecResult.unauthenticated_endpoints}
+                  </strong>
+                </span>
+                <span>
+                  Findings:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {apiSecResult.total_findings}
+                  </strong>
+                </span>
+              </div>
+              {apiSecResult.findings.length > 0 ? (
+                <div className="space-y-2">
+                  {apiSecResult.findings.map((f) => (
+                    <div
+                      key={f.finding_id}
+                      className="rounded border border-border bg-obsidian p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-100">
+                          {f.title} ({f.owasp_api_category ?? f.category})
+                        </span>
+                        <Badge variant="neutral">{f.validation_status}</Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                        {f.method} {f.endpoint} — {f.evidence}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-zinc-500">No API security findings detected.</p>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                AI / LLM Application Security (OWASP LLM Top 10)
+              </h2>
+              <p className="text-xs text-zinc-400">
+                AI framework/provider discovery, prompt injection, agency, RAG, and output checks
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleRunAiSec()}
+              disabled={isRunningAiSec}
+              className="inline-flex items-center gap-2 rounded-md border border-accent-muted bg-accent-subtle px-3.5 py-1.5 text-xs font-medium text-emerald-200 hover:bg-accent-muted/60 disabled:opacity-50"
+            >
+              <Play className="h-3.5 w-3.5" />
+              {isRunningAiSec ? 'Analyzing...' : 'Run AI Security Scan'}
+            </button>
+          </div>
+          {aiSecResult && (
+            <div className="mt-4 space-y-3 text-xs">
+              <div className="flex flex-wrap gap-4 text-zinc-300">
+                <span>
+                  AI Components:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {aiSecResult.components.length}
+                  </strong>
+                </span>
+                <span>
+                  Findings:{' '}
+                  <strong className="font-mono text-zinc-100">
+                    {aiSecResult.total_findings}
+                  </strong>
+                </span>
+              </div>
+              {aiSecResult.findings.length > 0 ? (
+                <div className="space-y-2">
+                  {aiSecResult.findings.map((f) => (
+                    <div
+                      key={f.finding_id}
+                      className="rounded border border-border bg-obsidian p-2.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-medium text-zinc-100">
+                          {f.title} ({f.owasp_llm_category ?? f.category})
+                        </span>
+                        <Badge variant="neutral">{f.validation_status}</Badge>
+                      </div>
+                      <p className="mt-0.5 font-mono text-[11px] text-zinc-400">
+                        {f.file_path} — {f.evidence}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-zinc-500">No AI security findings detected.</p>
+              )}
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Automated Remediation & Patch Review
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Human-approved source patches with unified diff, SAST verification, and rollback
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">
+            Run a SAST scan above to generate and review remediation patches for detected findings.
+          </p>
+        </Card>
+
+        <Card>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold text-zinc-100">
+                Continuous Security Verification & Posture
+              </h2>
+              <p className="text-xs text-zinc-400">
+                Recurring scans, finding transitions (NEW / PERSISTING / FIXED / REINTRODUCED), and regression tracking
+              </p>
+            </div>
+          </div>
+          <p className="mt-3 text-xs text-zinc-500">
+            Configure monitored applications and recurring schedules via /api/v1/continuous-security.
+          </p>
+        </Card>
 
         <Card>
           <div className="flex items-center justify-between">

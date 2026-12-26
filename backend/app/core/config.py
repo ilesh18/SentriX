@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     proxy_admin_url: str = Field(
         default="", description="Authorized local reverse proxy admin URL (e.g. http://127.0.0.1:8081)"
     )
+    proxy_admin_token: str = Field(
+        default="", description="Bearer token for reverse proxy admin endpoints"
+    )
 
     model_config = SettingsConfigDict(
         env_file="../.env",

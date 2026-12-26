@@ -198,6 +198,7 @@ def build_sentrix_graph(settings: Settings):
                 action=p,
                 target_url=state["target_url"],
                 proxy_admin_url=settings.proxy_admin_url or None,
+                proxy_admin_token=settings.proxy_admin_token or None,
             )
             for p in proposals
         ]

@@ -212,4 +212,139 @@ export const apiService = {
     }),
   getForensicReportUrl: (simId: string, format: 'json' | 'markdown'): string =>
     `${API_BASE_URL}/command-centre/simulations/${simId}/forensics/report?format=${format}`,
+  runSastScan: (targetScope: 'lab_target' | 'lab_proxy') =>
+    request<{
+      scan_id: string;
+      target_scope: string;
+      status: string;
+      files_analyzed: number;
+      languages_detected: string[];
+      total_findings: number;
+      severity_breakdown: Record<string, number>;
+      findings: Array<{
+        finding_id: string;
+        rule_id: string;
+        category: string;
+        title: string;
+        file_path: string;
+        start_line: number;
+        redacted_snippet: string;
+        severity: string;
+        confidence: string;
+        remediation: string;
+        cwe_id?: string | null;
+        validation_status: string;
+      }>;
+    }>('/security-analysis/sast/scan', {
+      method: 'POST',
+      body: JSON.stringify({ target_scope: targetScope }),
+    }),
+  runScaScan: (targetScope: 'lab_target' | 'lab_proxy' | 'frontend') =>
+    request<{
+      scan_id: string;
+      ecosystems_detected: string[];
+      total_dependencies: number;
+      vulnerable_dependencies: number;
+      total_findings: number;
+      findings: Array<{
+        finding_id: string;
+        category: string;
+        package_or_secret_type: string;
+        ecosystem?: string | null;
+        installed_version?: string | null;
+        fixed_version?: string | null;
+        cve_id?: string | null;
+        severity: string;
+        evidence: string;
+        validation_status: string;
+      }>;
+    }>('/security-analysis/sca/scan', {
+      method: 'POST',
+      body: JSON.stringify({ target_scope: targetScope, query_external_intel: true }),
+    }),
+  runApiSecurityScan: (targetUrl: string, authorized: boolean) =>
+    request<{
+      scan_id: string;
+      target_url: string;
+      status: string;
+      openapi_version?: string | null;
+      total_endpoints: number;
+      unauthenticated_endpoints: number;
+      total_findings: number;
+      owasp_distribution: Record<string, number>;
+      findings: Array<{
+        finding_id: string;
+        title: string;
+        category: string;
+        severity: string;
+        endpoint: string;
+        method: string;
+        owasp_api_category?: string | null;
+        evidence: string;
+        validation_status: string;
+      }>;
+    }>('/security-analysis/api/scan', {
+      method: 'POST',
+      body: JSON.stringify({ target_url: targetUrl, authorized }),
+    }),
+  runAiSecurityScan: (targetScope: 'backend' | 'lab_target' | 'lab_proxy') =>
+    request<{
+      scan_id: string;
+      target_scope: string;
+      status: string;
+      components: Array<{ name: string; category: string; file_path: string }>;
+      total_findings: number;
+      owasp_llm_distribution: Record<string, number>;
+      findings: Array<{
+        finding_id: string;
+        title: string;
+        category: string;
+        severity: string;
+        file_path: string;
+        owasp_llm_category?: string | null;
+        evidence: string;
+        validation_status: string;
+      }>;
+    }>('/security-analysis/ai/scan', {
+      method: 'POST',
+      body: JSON.stringify({ target_scope: targetScope }),
+    }),
+  generateRemediation: (scanId: string, findingId: string) =>
+    request<{
+      patch_id: string;
+      finding_id: string;
+      approach: string;
+      target_file: string;
+      unified_diff: string;
+      patch_hash: string;
+      explanation: string;
+      state: string;
+      verification_outcome?: string | null;
+    }>('/remediation/generate', {
+      method: 'POST',
+      body: JSON.stringify({ scan_id: scanId, finding_id: findingId, source_engine: 'sast' }),
+    }),
+  approveRemediation: (patchId: string, patchHash: string) =>
+    request(`/remediation/${patchId}/approve?patch_hash=${encodeURIComponent(patchHash)}`, {
+      method: 'POST',
+    }),
+  applyRemediation: (patchId: string) =>
+    request(`/remediation/${patchId}/apply`, { method: 'POST' }),
+  verifyRemediation: (patchId: string) =>
+    request(`/remediation/${patchId}/verify`, { method: 'POST' }),
+  rollbackRemediation: (patchId: string) =>
+    request(`/remediation/${patchId}/rollback`, { method: 'POST' }),
+  listMonitoredApps: () =>
+    request<Array<{ app_id: string; name: string; target_scope: string; monitoring_status: string }>>(
+      '/continuous-security/applications'
+    ),
+  getAppPosture: (appId: string) =>
+    request<{
+      app_id: string;
+      score?: number | null;
+      coverage_status: string;
+      total_open: number;
+      regression_count: number;
+      trend: string;
+    }>(`/continuous-security/applications/${appId}/posture`),
 };

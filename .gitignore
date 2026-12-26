@@ -25,6 +25,8 @@ build/
 node_modules/
 frontend/dist/
 frontend/dist-ssr/
+frontend/test-results/
+frontend/playwright-report/
 *.local
 npm-debug.log*
 yarn-debug.log*

@@ -133,3 +133,42 @@ async def test_rate_limit_verification_sequence_and_threshold_not_reached() -> N
         transport=httpx.MockTransport(handler_never_429),
     )
     assert fail_res["verification_status"] == "APPLIED_BUT_UNVERIFIED"
+
+
+@pytest.mark.anyio
+async def test_defender_sends_bearer_token_and_handles_unauthorized() -> None:
+    seen_auth: list[str | None] = []
+
+    def auth_handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "POST":
+            seen_auth.append(request.headers.get("authorization"))
+            if request.headers.get("authorization") != "Bearer secret-tok":
+                return httpx.Response(401, json={"detail": "Unauthorized"})
+            return httpx.Response(201, json={"ok": True})
+        return httpx.Response(403)
+
+    action = {
+        "action_id": "def-auth-1",
+        "incident_id": "inc-1",
+        "target_endpoint": "/admin",
+        "action_type": "endpoint_protection",
+        "expires_at": "2026-12-26T12:00:00Z",
+    }
+    unauth = await apply_and_verify_defence(
+        action=action,
+        target_url="http://127.0.0.1:8081",
+        proxy_admin_url="http://127.0.0.1:8081",
+        proxy_admin_token="wrong-tok",
+        transport=httpx.MockTransport(auth_handler),
+    )
+    assert unauth["verification_status"] == "FAILED"
+
+    authed = await apply_and_verify_defence(
+        action=action,
+        target_url="http://127.0.0.1:8081",
+        proxy_admin_url="http://127.0.0.1:8081",
+        proxy_admin_token="secret-tok",
+        transport=httpx.MockTransport(auth_handler),
+    )
+    assert authed["verification_status"] == "APPLIED_AND_VERIFIED"
+    assert "Bearer secret-tok" in seen_auth
