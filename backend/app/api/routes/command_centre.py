@@ -161,6 +161,7 @@ async def approve_defender_action(
             status_code=status.HTTP_404_NOT_FOUND,
         )
     proxy_url = settings.proxy_admin_url or None
+    proxy_token = settings.proxy_admin_token or None
     proposals = sim.get("defender_plan", {}).get("proposals", [])
     if approve:
         sim["defender_approved"] = True
@@ -169,6 +170,7 @@ async def approve_defender_action(
                 action=p,
                 target_url=sim["target_url"],
                 proxy_admin_url=proxy_url,
+                proxy_admin_token=proxy_token,
             )
             for p in proposals
         ]
@@ -182,7 +184,11 @@ async def approve_defender_action(
     else:
         sim["defender_approved"] = False
         actions = [
-            await rollback_defence(action=p, proxy_admin_url=proxy_url)
+            await rollback_defence(
+                action=p,
+                proxy_admin_url=proxy_url,
+                proxy_admin_token=proxy_token,
+            )
             for p in proposals
         ]
         sim["defender_outcome"] = {

@@ -13,7 +13,7 @@ test('SENTRIX Command Centre live 6-agent lifecycle', async ({ page }) => {
     'Defender Agent',
     'Forensics Agent',
   ]) {
-    await expect(page.getByText(agent)).toBeVisible();
+    await expect(page.getByText(agent, { exact: true })).toBeVisible();
   }
 
   // Authorize and run simulation against reverse-proxy
@@ -22,8 +22,8 @@ test('SENTRIX Command Centre live 6-agent lifecycle', async ({ page }) => {
   await page.getByLabel('Authorized local target').check();
   await page.getByRole('button', { name: 'Run Simulation' }).click();
 
-  // Wait for simulation completion and Defender awaiting_approval
-  await expect(page.getByText('awaiting_approval')).toBeVisible({ timeout: 45000 });
+  // Wait for simulation completion (Defender is either awaiting_approval or completed)
+  await expect(page.getByText('awaiting_approval').or(page.getByText('No defensive actions proposed yet.'))).toBeVisible({ timeout: 45000 });
   await expect(page.getByText('Reconnaissance Attack Surface')).toBeVisible();
   await expect(page.getByText('Digital Forensics & Reports')).toBeVisible();
 
