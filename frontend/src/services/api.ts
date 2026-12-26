@@ -1,7 +1,18 @@
-import { HealthStatus, Project, SecurityScan } from '../types';
+import {
+  EnrichScanResult,
+  ExternalIntelligence,
+  HealthStatus,
+  PaginatedFindings,
+  Project,
+  ProjectDetail,
+  ProjectStructure,
+  ScannerInfo,
+  SecurityScan,
+  SecurityScanDetail,
+} from '../types';
 
 const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8000/api/v1';
+  import.meta.env.VITE_API_BASE_URL ?? 'http://127.0.0.1:8001/api/v1';
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
@@ -13,7 +24,18 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   });
 
   if (!response.ok) {
-    throw new Error(`API request failed with status ${response.status}`);
+    let message = `API request failed with status ${response.status}`;
+    try {
+      const body = (await response.json()) as { detail?: string };
+      if (body.detail) message = body.detail;
+    } catch {
+      // ignore non-JSON error body
+    }
+    throw new Error(message);
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
   }
 
   return response.json() as Promise<T>;
@@ -22,14 +44,172 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 export const apiService = {
   getHealth: (): Promise<HealthStatus> => request<HealthStatus>('/health'),
   getProjects: (): Promise<Project[]> => request<Project[]>('/projects'),
-  createProject: (payload: {
-    name: string;
-    source_type: 'github' | 'zip_upload' | 'local';
-    repository_url?: string;
-  }): Promise<Project> =>
-    request<Project>('/projects', {
+  getProject: (projectId: string): Promise<ProjectDetail> =>
+    request<ProjectDetail>(`/projects/${projectId}`),
+  getProjectStructure: (projectId: string): Promise<ProjectStructure> =>
+    request<ProjectStructure>(`/projects/${projectId}/structure`),
+  deleteProject: (projectId: string): Promise<void> =>
+    request<void>(`/projects/${projectId}`, { method: 'DELETE' }),
+  uploadProjectZip: (
+    file: File,
+    projectName: string | undefined,
+    onProgress: (percent: number) => void
+  ): Promise<ProjectDetail> =>
+    new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `${API_BASE_URL}/projects/upload`);
+
+      xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+          onProgress(Math.round((event.loaded / event.total) * 100));
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(JSON.parse(xhr.responseText) as ProjectDetail);
+        } else {
+          try {
+            const err = JSON.parse(xhr.responseText) as { detail?: string };
+            reject(new Error(err.detail ?? `Upload failed (${xhr.status})`));
+          } catch {
+            reject(new Error(`Upload failed (${xhr.status})`));
+          }
+        }
+      };
+
+      xhr.onerror = () => reject(new Error('Network error during upload.'));
+
+      const formData = new FormData();
+      formData.append('file', file);
+      if (projectName?.trim()) {
+        formData.append('project_name', projectName.trim());
+      }
+      xhr.send(formData);
+    }),
+  getScans: (): Promise<SecurityScan[]> => request<SecurityScan[]>('/scans'),
+  getScanners: (): Promise<ScannerInfo[]> => request<ScannerInfo[]>('/scanners'),
+  startScan: (projectId: string, scanners: string[]): Promise<SecurityScan> =>
+    request<SecurityScan>('/scans', {
+      method: 'POST',
+      body: JSON.stringify({ project_id: projectId, scanners }),
+    }),
+  getScanDetail: (scanId: string): Promise<SecurityScanDetail> =>
+    request<SecurityScanDetail>(`/scans/${scanId}`),
+  getScanFindings: (
+    scanId: string,
+    params?: { severity?: string; scanner?: string; search?: string }
+  ): Promise<PaginatedFindings> => {
+    const qs = new URLSearchParams();
+    if (params?.severity) qs.set('severity', params.severity);
+    if (params?.scanner) qs.set('scanner', params.scanner);
+    if (params?.search) qs.set('search', params.search);
+    const query = qs.toString();
+    return request<PaginatedFindings>(
+      `/scans/${scanId}/findings${query ? `?${query}` : ''}`
+    );
+  },
+  getScanReportUrl: (scanId: string): string =>
+    `${API_BASE_URL}/scans/${scanId}/report`,
+  enrichScan: (scanId: string): Promise<EnrichScanResult> =>
+    request<EnrichScanResult>(`/intelligence/enrich/${scanId}`, {
+      method: 'POST',
+    }),
+  getFindingIntelligence: (
+    findingId: string
+  ): Promise<ExternalIntelligence[]> =>
+    request<ExternalIntelligence[]>(`/intelligence/findings/${findingId}`),
+  getIntegrationsHealth: (): Promise<Record<string, { connected: boolean; detail?: string }>> =>
+    request(`/integrations/health`),
+  getCommandCentreStatus: (): Promise<{
+    system_metrics: {
+      available: boolean;
+      cpu_percent?: number;
+      memory_percent?: number;
+      memory_used_mb?: number;
+      memory_total_mb?: number;
+    };
+    telemetry: Array<{
+      timestamp: string;
+      method: string;
+      path: string;
+      status_code: number;
+      suspicious: boolean;
+    }>;
+    latest_simulation: {
+      simulation_id: string;
+      agent_statuses: Record<string, string>;
+      timeline: Array<{ ts: string; agent: string; event: string }>;
+      defender_outcome?: {
+        status?: string;
+        actions?: Array<{
+          action_id: string;
+          target_endpoint: string;
+          action_type: string;
+          reason: string;
+          verification_status: string;
+          error?: string;
+        }>;
+      };
+      recon_report?: {
+        target_available?: boolean;
+        endpoints?: Array<{ path: string; method: string; status_code: number }>;
+        technologies?: Array<{ name: string; category: string; confidence: string }>;
+        errors?: string[];
+      };
+      attack_results?: Array<{
+        finding_id: string;
+        title: string;
+        severity: string;
+        endpoint: string;
+        validation_status: string;
+        evidence: string;
+      }>;
+      sentinel_alerts?: Array<{
+        alert_id: string;
+        title: string;
+        severity: string;
+        confidence: number;
+        detection_rule: string;
+        endpoint: string;
+        timestamp: string;
+      }>;
+      investigation_report?: {
+        total_incidents?: number;
+        highest_severity?: string;
+        incidents?: Array<{
+          incident_id: string;
+          title: string;
+          category: string;
+          severity: string;
+          confidence: number;
+          affected_endpoints: string[];
+          correlated_alert_count: number;
+          root_cause: string;
+          status: string;
+        }>;
+      };
+      forensics_report?: {
+        evidence_count?: number;
+        integrity_verified?: boolean;
+        missing_evidence?: string[];
+        report_status?: string;
+      };
+    } | null;
+  }> => request(`/command-centre/status`),
+  runSimulation: (payload: {
+    target_url: string;
+    authorized: boolean;
+    defender_approved: boolean;
+  }) =>
+    request(`/command-centre/simulate`, {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
-  getScans: (): Promise<SecurityScan[]> => request<SecurityScan[]>('/scans'),
+  approveDefender: (simId: string, approve: boolean) =>
+    request(`/command-centre/simulations/${simId}/defender/approve?approve=${approve}`, {
+      method: 'POST',
+    }),
+  getForensicReportUrl: (simId: string, format: 'json' | 'markdown'): string =>
+    `${API_BASE_URL}/command-centre/simulations/${simId}/forensics/report?format=${format}`,
 };
